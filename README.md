@@ -10,7 +10,7 @@ Therefore, the project was created as a webhook for forwarding any incoming mess
 #### Methods
 
 <details>
- <summary><code>GET</code> <code><b>/sms?from={fromString}&message={messageString}?auth={authToken}</b></code> <code>(send SMS message payload to #alerts channel on Slack)</code></summary>
+ <summary><code>GET</code> <code><b>/sms?from={fromString}&message={messageString}&auth={authToken}</b></code> <code>(send SMS message payload to #alerts channel on Slack)</code></summary>
 
 ##### Parameters
 
@@ -27,7 +27,23 @@ Therefore, the project was created as a webhook for forwarding any incoming mess
 > | `200`         | `text/plain;charset=UTF-8`        | OK                                                                  |
 > | `400`         | `text/plain;charset=UTF-8`        | Missing required field                                              |
 > | `401`         | `text/plain;charset=UTF-8`        | AUTH TOKEN mismatch                                                 |
-> | `200`         | `text/plain;charset=UTF-8`        | Server Error sending to Slack                                       |
+> | `500`         | `text/plain;charset=UTF-8`        | Server Error sending to Slack                                       |
+
+</details>
+
+<details>
+ <summary><code>GET</code> <code><b>/health</b></code> <code>(Standard healthcheck)</code></summary>
+
+##### Parameters
+
+> None
+
+##### Responses
+
+> | http code     | content-type                      | response                                                            |
+> |---------------|-----------------------------------|---------------------------------------------------------------------|
+> | `200`         | `text/plain;charset=UTF-8`        | OK                                                                  |
+> | `500`         | `text/plain;charset=UTF-8`        | Server Error on startup (missing TOKEN)                             |
 
 </details>
 

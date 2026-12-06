@@ -2,7 +2,9 @@ import pytest, os
 
 # Set the environment variable before importing the app
 os.environ["AUTH_TOKEN"] = "correcttoken"
+os.environ["SLACK_BOT_TOKEN"] = "xoxb-correcttoken"
 
+import app as app_module
 from app import app, slackAlert
 
 @pytest.fixture
@@ -34,3 +36,18 @@ def test_sms_webhook_success(client, mocker):
     response = client.get('/sms?auth=correcttoken&from=1234567890&message=Hello')
     assert response.status_code == 200
     assert response.data == b'OK'
+
+def test_health_ok(client):
+    response = client.get('/health')
+    assert response.status_code == 200
+    assert response.data == b'OK'
+
+def test_health_missing_slack_token(client, mocker):
+    mocker.patch.object(app_module, 'slack_token', '')
+    response = client.get('/health')
+    assert response.status_code == 500
+
+def test_health_missing_auth_token(client, mocker):
+    mocker.patch.object(app_module, 'auth_token', None)
+    response = client.get('/health')
+    assert response.status_code == 500

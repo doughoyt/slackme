@@ -24,9 +24,9 @@ SlackMe is a Flask-based webhook service that forwards SMS messages to Slack. Cr
 ```bash
 python -m venv .venv
 source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-pip install -r dev-requirements.txt
+pip install -e ".[dev]"
 ```
+- Dependencies (runtime and dev/test) are declared in `pyproject.toml`, not separate `requirements.txt` files — `requirements.txt`/`dev-requirements.txt` no longer exist. The `dev` extra includes `pytest` and `pytest-mock`.
 
 **Run tests**:
 ```bash
@@ -45,9 +45,10 @@ flask run                 # Alternative using Flask CLI
 
 **Docker**:
 ```bash
-docker build -t slackme .
+docker build --build-arg VERSION=0.0.1 -t slackme .
 docker run -p 5000:5000 -e SLACK_BOT_TOKEN=xxx -e AUTH_TOKEN=xxx slackme
 ```
+- The `VERSION` build-arg (mapped to `SETUPTOOLS_SCM_PRETEND_VERSION`) is required unless building from a fully intact git checkout — `setuptools_scm` can't infer a version from a shallow/tarball build context otherwise.
 
 ## Required Environment Variables
 
@@ -62,6 +63,7 @@ Tests use pytest with pytest-mock for Slack API mocking. The test suite in `test
 - Auth token validation (missing, incorrect)
 - Required parameter validation (from, message)
 - Successful message handling with mocked Slack calls
+- `/health` endpoint: 200 when both tokens are set, 500 when either is missing
 
 Mock the `slackAlert` function to prevent actual Slack API calls during tests.
 
@@ -71,3 +73,15 @@ Mock the `slackAlert` function to prevent actual Slack API calls during tests.
 - **Slack message format**: Messages use Block Kit with sections and dividers
 - **Channel targeting**: Currently hard-coded to `#Alerts` in app.py:72
 - **WSGI configuration**: ProxyFix configured for x-for, x-host, x-prefix, x-proto headers
+
+## Docker Image
+
+The `Dockerfile` uses a **multi-stage build** on `python:3.15-alpine`:
+
+- **`builder` stage**: Installs `gcc musl-dev libffi-dev openssl-dev` via apk and compiles the app + dependencies into a venv at `/opt/venv`. These build tools exist only in this stage.
+  - Needed because `slack-sdk` pulls in `cryptography`/`cffi`, and Alpine's musl libc has no pre-built PyPI wheels for those — pip must compile them from C source. The project's own package also builds via PEP 517 (`setuptools` + `setuptools_scm`), requiring `pip install setuptools wheel`.
+- **`runtime` stage**: Fresh `python:3.15-alpine` base; only `/opt/venv` and `app.py` are copied in. No compiler or build headers are present in the final image (verified: `gcc`/`cc` absent, only the `libgcc` runtime lib remains).
+- Runs as a dedicated non-root user (`slackme`), not root.
+- `CMD` uses `gunicorn` (added as a pyproject.toml dependency) instead of the Flask development server (`flask run`), which isn't meant for production use.
+
+When modifying dependencies or the build, keep build-only tools (compilers, dev headers) confined to the `builder` stage — never add them to the `runtime` stage.

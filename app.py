@@ -25,8 +25,9 @@ def slackAlert(channel, blocks, text):
             text=text,
         )
     except SlackApiError as e:
-        # You will get a SlackApiError if "ok" is False
-        abort(500, description=e.response["error"])   
+        # Safely handle the error response
+        error_message = e.response.get("error", "Unknown error occurred")
+        abort(500, description=error_message)
 
 
 
@@ -78,6 +79,16 @@ def sms_webhook():
 
 
 
+## Health check endpoint
+@app.route('/health', methods=['GET'])
+def health():
+    if not slack_token or not auth_token:
+        abort(500, description="Missing required tokens.")
+    return 'OK'
+
+
+
+
 ### App routes
 
 ### Add other routes as required for other slack webhooks
@@ -86,7 +97,8 @@ def sms_webhook():
 
 
 ## App entry point
-if __name__ == '__main__':
-    app.run(debug=False, port=5000)
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 5000))
+    app.run(debug=False, port=port)
 
 

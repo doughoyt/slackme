@@ -1,0 +1,36 @@
+[project]
+name = "slackme"
+# version is dynamically set during the build process
+dynamic = ["version"]
+description = "A Slack integration project"
+authors = [
+    { name = "Doug Hoyt", email = "doughoyt@gmail.com" }
+]
+
+# List of dependencies required for the project
+dependencies = [
+    "flask>=2.3.2",  # Flask for the web server
+    "slack-sdk",     # Slack SDK for integration
+    "python-dotenv", # For loading environment variables
+    "werkzeug",      # WSGI utilities
+    "gunicorn",      # Production WSGI server
+]
+
+[project.optional-dependencies]
+# Development/test dependencies
+dev = [
+    "pytest>=7.0",  # Test runner
+    "pytest-mock",  # Mocking Slack API calls in tests
+]
+
+[build-system]
+# Build system requirements
+requires = ["setuptools>=62", "setuptools_scm[toml]>=8.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+# Declare the single top-level module to package (ignore test_app)
+py-modules = ["app"]
+
+[tool.setuptools_scm]
+# can be empty if no extra settings are needed, presence enables setuptools_scm

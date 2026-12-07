@@ -40,5 +40,11 @@ USER slackme
 
 EXPOSE 5000
 
+# Baked-in health state: every run of this image reports healthy/unhealthy
+# with no per-container flags. Probe runs as the unprivileged user; busybox
+# wget is in the alpine base. Non-2xx (e.g. /health on bad config) = exit 1.
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+    CMD wget -qO- http://127.0.0.1:5000/health >/dev/null 2>&1 || exit 1
+
 # Run with gunicorn instead of the Flask development server
 CMD ["gunicorn", "--bind=0.0.0.0:5000", "app:app"]
